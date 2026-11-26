@@ -20,11 +20,21 @@ function main(): void {
   if (ENTRY.includes("\n") || ENTRY.includes("\r")) {
     throw new Error("gate failed: entry must be a single line");
   }
+  if (ENTRY !== ENTRY.trim()) {
+    throw new Error("gate failed: entry has leading or trailing whitespace");
+  }
   mkdirSync(dirname(OUT), { recursive: true });
   writeFileSync(OUT, ENTRY, "utf8");
   const back = readFileSync(OUT, "utf8");
   if (back !== ENTRY) {
     throw new Error("gate failed: read-back does not match entry byte-for-byte");
+  }
+  // Byte check: the file must hold exactly the entry's UTF-8 bytes, no
+  // trailing newline or BOM added by the writer.
+  const bytes = new TextEncoder().encode(ENTRY);
+  const raw = readFileSync(OUT);
+  if (raw.length !== bytes.length || !raw.equals(Buffer.from(bytes))) {
+    throw new Error("gate failed: output bytes differ from entry bytes");
   }
   console.log(`wrote ${chars.length} chars to ${OUT}`);
 }
